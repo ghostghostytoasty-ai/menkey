@@ -1,0 +1,16 @@
+// Every sound comes from a place in the room.
+const L=["ambience_courtyard_loop","ambience_warehouse_loop","elevator_move_loop","hollow_breathing_loop"];
+export class Snd{
+  constructor(base){this.base=base;this.b={};this.loops={};this.last={}}
+  async load(names,said=()=>{}){const get=async u=>{const r=await fetch(this.base+u);if(!r.ok)throw Error("missing file "+u);said();return r},[J,B]=await Promise.all([get("sounds.json").then(r=>r.json()),get("sounds.bin").then(r=>r.arrayBuffer())]),at=new Map(J.map(([n,a,l])=>[n,B.slice(a,a+l)]));this.raw=names.filter(n=>at.has(n)).map(n=>[n,at.get(n)])}   // all sounds in one file, made by scripts/github/make.py
+  async start(){if(this.c){this.c.resume();return}const c=this.c=new(window.AudioContext||window.webkitAudioContext)();this.out=c.createDynamicsCompressor();this.out.threshold.value=-14;this.out.ratio.value=5;this.vol=c.createGain();this.vol.gain.value=1;this.out.connect(this.vol).connect(c.destination);
+    const n=c.sampleRate*1.5|0,ir=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);let y=0;for(let i=0;i<n;i++){y+=(Math.random()*2-1-y)*.35;d[i]=y*Math.exp(-i/c.sampleRate*4.6)}}this.rev=c.createConvolver();this.rev.buffer=ir;const g=c.createGain();g.gain.value=.5;this.rev.connect(g).connect(this.out);
+    c.resume();await Promise.all((this.raw||[]).map(async([n,b])=>{try{this.b[n]=await c.decodeAudioData(b.slice(0))}catch(e){console.warn("sound",n,e.message)}}))}
+  ear(p,f,u){if(!this.c)return;const l=this.c.listener,s=(a,v)=>{if(l[a+"X"]){l[a+"X"].value=v[0];l[a+"Y"].value=v[1];l[a+"Z"].value=v[2]}};if(l.positionX){s("position",p);s("forward",f);s("up",u)}else{l.setPosition(...p);l.setOrientation(...f,...u)}}
+  node(p,near){const c=this.c,n=c.createPanner();n.panningModel="HRTF";n.distanceModel="inverse";n.refDistance=near;n.rolloffFactor=1.25;if(n.positionX){n.positionX.value=p[0];n.positionY.value=p[1];n.positionZ.value=p[2]}else n.setPosition(...p);return n}
+  play(n,p=null,v=1,o={}){if(!this.c||!this.b[n])return null;if(p&&!(isFinite(p[0])&&isFinite(p[1])&&isFinite(p[2])))p=null;if(!isFinite(v))v=.5;const t=this.c.currentTime;if(o.gap&&t-(this.last[n]||-9)<o.gap)return null;this.last[n]=t;const s=this.c.createBufferSource(),g=this.c.createGain();s.buffer=this.b[n];s.loop=!!o.loop;s.playbackRate.value=(o.rate||1)*(o.loop?1:1+(Math.random()-.5)*(o.vary??.08));g.gain.value=v;let e=s.connect(g),k=null;if(p){k=this.node(p,o.near||1.2);e=e.connect(k)}e.connect(this.out);if(o.wet!==0&&p){const w=this.c.createGain();w.gain.value=v*(o.wet||.18);s.connect(w).connect(this.rev)}s.start(t+(o.wait||0));return{s,g,k,move:q=>{if(k&&k.positionX){k.positionX.value=q[0];k.positionY.value=q[1];k.positionZ.value=q[2]}},gain:(x,d=.1)=>g.gain.setTargetAtTime(x,this.c.currentTime,d),stop:(d=.15)=>{g.gain.setTargetAtTime(0,this.c.currentTime,d);s.stop(this.c.currentTime+d*6)}}}
+  any(n,k,p,v,o){return this.play(n+"_"+(1+Math.floor(Math.random()*k)),p,v,o)}
+  one(a,p,v,o){return this.play(a[Math.floor(Math.random()*a.length)],p,v,o)}
+  loop(key,n,p,v,o){if(this.loops[key])return this.loops[key];const l=this.play(n,p,v,{...o,loop:true});if(l)this.loops[key]=l;return l}
+  end(key,d){const l=this.loops[key];if(l){l.stop(d);delete this.loops[key]}}
+}
