@@ -26,15 +26,16 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 | The Hollow: point and hold the right trigger | your spine grabs it |
 | The Hollow: smash a monkey into a wall | it dies. Head first: the head bursts |
 | The Hollow: open hand | slash with your nails, also the face |
-| Hold a trigger for 3 seconds | your nail draws with blood |
+| Hold a trigger for 3 seconds | your nail draws with blood, like a pen |
 | Bloody hand on a wall | hand trail |
-| B, A, trigger, hold button | close your fingers one by one, or make a fist |
+| Hold button | make a fist |
+| B, A, trigger | close your fingers one by one |
 | Hit a button, or point at it and pull the trigger | press it |
 | Press the right stick and hold it | go back to the start room |
-| Press the left stick | your camera. Hold the left stick: start or stop filming. The video goes to Files, Downloads |
+| Press the left stick, or hit the camera stand in the start room | your camera. Hold the left stick: start or stop filming. The video goes to Files, Downloads |
 
 ## What is in it
-- **Start room:** change your name and color, and try the shop.
+- **Start room:** change your name and color, open your camera, and walk through the yellow door into the shop.
 - **Sandbox:** you are The Hollow, the monster. Spawn monkeys and kill them.
 - **The Town:** a small town at night where 12 menkeys live. Be a menkey and pretend you live there so The Hollow doesn't notice you, or be The Hollow and hunt them. The computer plays the others.
 - **Play:** a waiting room, then the hotel. You can climb around, cross the rope bridge, open doors and windows, and use the elevator.

@@ -3,7 +3,7 @@ import{add,sub,mul,ads,dot,cross,len,dist,norm,lerp,mix,clamp,smooth,flat,mm,inv
 import{Pose,hollowPose,Tail,strike,wrap,elbow,LIMP,spineOn,HC,HR,SP0,ARMS,LIFT,MS,gait,nz}from"./body.js";
 import{Piece,ArmPiece,SETS,SH}from"./actors.js";
 import{Strings,cut,slit,stump}from"./strings.js";
-export const HS=3.1,SNATCH=6.5;
+export const HS=2.3,SNATCH=6.5;                                                    // HS: how big The Hollow is. 2.3 walks through every door without bending down (3.1 had to bend at all of them)
 // the shape of a monkey for touching: lines with a thickness, seen from its body
 const HEADS=[[["head",[0,-.03,.55],[0,-.01,.61],.15]]],TRUNK=(x,a,b,r)=>[["body",[x,0,a],[x,0,b],r]];
 const FORM={whole:[...HEADS[0],...TRUNK(0,.09,.32,.125)],headspine:[...HEADS[0],["body",[0,.05,.40],[0,.05,.06],.035]],headless:TRUNK(0,.09,.32,.125),upper:[...HEADS[0],...TRUNK(0,.27,.32,.125)],lower:TRUNK(0,.07,.12,.11),halfL:[["head",[.06,-.03,.55],[.06,-.01,.61],.09],...TRUNK(.06,.09,.32,.075)],halfR:[["head",[-.06,-.03,.55],[-.06,-.01,.61],.09],...TRUNK(-.06,.09,.32,.075)],spine:[["body",[0,.05,.40],[0,.05,.06],.035]],torsoL:TRUNK(.06,.09,.32,.075),torsoR:TRUNK(-.06,.09,.32,.075)};
@@ -93,7 +93,7 @@ export class Hollow{
   wound(h,t,m,hit){const w=(t.p||m).sk&&m.skinAt((t.p||m).sk,t.part,hit,dir(t.M,t.n));if(!w)return;const o=h.ct;if(!o||o.part!==t.part||dist(o.b,w.p)>.16){h.ct={part:t.part,a:w.p,b:w.p,i:-1};return}
     const d=sub(w.p,o.a),L=len(d);if(L<.022)return;if(o.i>=0&&(L>.17||dot(norm(d),norm(sub(o.b,o.a)))<.86)){h.ct={part:t.part,a:o.b,b:o.b,i:-1};return}o.b=w.p;o.i=m.cut(o.i,o.a,o.b,w.n,t.part)}
   // ---------- Spine Snatch: hold the trigger and point. The spine shoots over the shoulder, winds round the monkey and holds it as long as the trigger is held
-  snatch(o,d){if(this.sn||this.k>.05)return false;const a=this.aimAt(o,d,SNATCH*(this.S/HS),.17);if(!a||this.h.L.hold&&this.h.L.hold.m===a.m||this.h.R.hold&&this.h.R.hold.m===a.m)return false;this.sn={m:a.m,t:0,st:"go",at:a.m.chest()};this.G.play("hollow_spine_rattle",this.root,1);return true}
+  snatch(o,d){if(this.sn||this.k>.05)return false;const a=this.aimAt(o,d,SNATCH*(this.S===HS?1:this.S/3.1),.17);if(!a||this.h.L.hold&&this.h.L.hold.m===a.m||this.h.R.hold&&this.h.R.hold.m===a.m)return false;this.sn={m:a.m,t:0,st:"go",at:a.m.chest()};this.G.play("hollow_spine_rattle",this.root,1);return true}
   letgo(){const s=this.sn;if(!s)return;if(s.st==="go"){s.off=1;return}const p=s.pc;this.sn=null;for(const k of"LR"){const a=this.h[k].hold;if(a&&a.pc===p){p.tug={};this.fresh(this.h[k])}}if(p&&!p.by.L&&!p.by.R)p.ice=false}
   spine(dt){const s=this.sn,G=this.G;if(!s){this.k=Math.max(0,this.k-dt/.35);return}s.t+=dt;const m=s.m;
     if(s.st==="go"){this.k=clamp(s.t/.22);s.at=m.chest();if(s.off||m.gone||!m.alive||dist(s.at,this.root)>9){this.sn=null;return}if(this.k<1)return;const was=m.st==="run",p=m.loosen([0,0,0]);if(was&&G.tell)G.tell(m,"caught",this);p.seat();p.ice=true;s.st="up";s.t=0;s.pc=p;s.M0=p.M;s.at=pt(p.M,[0,0,.2]);s.v=mul(norm(sub(s.at,this.root)),1.2);G.one(["stab","stab_2","stab_3"],s.at,.9,{wet:.3});G.play("spine_pull",s.at,.5,{rate:1.25});this.gore(pt(p.M,[0,-.1,.3]),mul(norm(sub(this.root,s.at)),1.1),40);p.lay=m.lay=5;p.emit.push({l:[0,-.10,.29],d:[0,-1,-.4],t:6,rate:20});return}                 // it only holds the monkey. What happens then is up to your hands

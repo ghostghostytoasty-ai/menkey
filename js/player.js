@@ -6,7 +6,7 @@ export class Player{
   constructor(){this.S=1;this.yaw=0;this.rig=[0,0,0];this.vel=[0,0,0];this.h={L:{},R:{}};this.hist=[];this.w=null;this.lock=0;this.air=0}
   rot(v){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);return[v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]]}
   wpt(p){return add(this.rig,mul(this.rot(p),this.S))}
-  size(S){const big=S>1.7;this.S=S;this.hr=.05*(big?.95:.88)*S;this.HR=big?Math.min(.27,.11*S):.115*S;this.br=big?Math.min(.37,.142*S):.145*S;this.bd=(big?.59:.41)*S;this.ag=big?1.15:1;this.bq=this.bd;this.big=big;this.arm=(big?1.07:.80)*S}      // hands, head, belly, how high the head sits over the belly, how far the hands reach
+  size(S){const big=S>1.7;this.S=S;this.hr=.05*(big?.95:.88)*S;this.HR=big?Math.min(.27,.11*S):.115*S;this.br=big?Math.min(.37,.125*S):.145*S;this.bd=(big?.55:.41)*S;this.ag=big?1.15:1;this.bq=this.bd;this.big=big;this.arm=(big?1.07:.80)*S}      // hands, head, belly, how high the head sits over the belly, how far the hands reach
   put(w,p,yaw,inp){this.w=w;if(yaw!==undefined){const f=mul(inp.head.z,-1),a=Math.atan2(f[0],-f[1]);this.yaw=yaw-a}this.rig=sub(p,mul(this.rot(inp.head.p),this.S));this.vel=[0,0,0];this.hist=Array.from({length:6},()=>[0,0,0]);this.body=null;this.bq=this.bd;if(this.big){const q=w.sweep(p,this.br*.95,[0,0,-this.bd]);if(q)this.bq=Math.max(.05,p[2]-q.p[2])}   // starts with a calm past, so a hand near a wall can not throw you
     this.head=p.slice();for(const k of"LR"){const h=this.h[k];const to=this.want(inp,k),q=w.sweep(p,this.hr,sub(to,p));h.last=q?q.p:to;h.on=false;h.n=null;h.pre=h.last}this.mat=0;this.floor=false}
   want(inp,k){return this.wantAt(inp,k,this.head)}

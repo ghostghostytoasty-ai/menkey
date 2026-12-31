@@ -2,6 +2,8 @@
 import{add,sub,mul,ads,dot,cross,len,dist,norm,lerp,mix,clamp,smooth,flat,mm,inv,pt,dir,col,pos,at,rot,rz,scl,trn,between,axes,row16,ID}from"./m.js";
 export class Skel{constructor(d){this.B=d.bones;this.ix={};d.bones.forEach((b,i)=>this.ix[b]=i);this.par=d.par;this.len=d.len;this.rest=d.rest.map(row16);this.inv=this.rest.map(inv);this.loc=this.rest.map((r,i)=>d.par[i]<0?r:mm(this.inv[d.par[i]],r));this.n=d.bones.length}}
 export const MS=1.5,LIFT=.29;                                                     // how big the monkeys are, and how high the body hangs over the floor
+// the monkey's hand: two thick fingers side by side and a short thumb. t = where the finger starts (sideways, forward, up), s = thick, long, thick, r = turned sideways
+export const HAND={index:{t:[-.005,-.007,0],s:[1.33,.77,1.26],r:6},middle:{t:[.005,-.007,0],s:[1.33,.77,1.26],r:-5},thumb:{t:[.002,.004,-.004],s:[1.18,.74,1.12],r:14}};
 const R0=axes([-1,0,0],[0,0,1],[0,1,0]),R0t=inv(R0);
 export class Pose{
   constructor(s){this.s=s;this.b=new Array(s.n).fill(null);this.pal=new Float32Array(s.n*12);this.W=new Array(s.n)}
@@ -16,7 +18,8 @@ export class Pose{
   aim(n,t){const m=this.mat(n);this.spin(n,between(norm(col(m,1)),norm(sub(t,pos(m)))))}
   turn(n,ax,deg){if(deg)this.spin(n,rot(ax,deg*Math.PI/180))}
   orient(n,d,up){const y=norm(d),z=norm(flat(up,y));this.put(n,axes(cross(y,z),y,z,this.head(n)))}
-  curl(S,a){const D=Math.PI/180,q=S==="L"?1:-1;["index","middle","thumb"].forEach((f,k)=>{const c=a[k];for(let i=1;i<4;i++){const r=rot([1,0,0],-(c.length?c[i-1]:c)*D);this.b[this.s.ix[f+".0"+i+"."+S]]=i===1&&c.length>3?mm(rot([0,0,1],q*c[3]*D),mm(rot([0,1,0],q*(c[4]||0)*D),r)):r}})}   // one number per finger, or [joint 1, 2, 3, sideways, roll]
+  curl(S,a){const D=Math.PI/180,q=S==="L"?1:-1,mk=this.s.ix.jaw===undefined;["index","middle","thumb"].forEach((f,k)=>{const c=a[k],h=mk?HAND[f]:null;for(let i=1;i<4;i++){let r=rot([1,0,0],-(c.length?c[i-1]:c)*D);if(i===1&&c.length>3)r=mm(rot([0,0,1],q*c[3]*D),mm(rot([0,1,0],q*(c[4]||0)*D),r));
+      if(h){const s=h.s,z=scl(...s);r=i===1?mm(trn([q*h.t[0],h.t[1],h.t[2]]),mm(mm(rot([0,0,1],q*h.r*D),r),z)):mm(mm(scl(1/s[0],1/s[1],1/s[2]),r),z)}this.b[this.s.ix[f+".0"+i+"."+S]]=r}})}   // one number per finger, or [joint 1, 2, 3, sideways, roll]
   lift(v){this.put("root",mm(trn(v),this.mat("root")))}
   arm(S,o){                                                                          // wrist to o.to, elbow toward o.pole; real arms can be longer than monkey arms, so it may stretch
     const u="upper_arm."+S,f="forearm."+S,h=this.head(u);let a=this.s.len[this.i(u)],b=this.s.len[this.i(f)],v=sub(o.to,h),L=len(v),m=(a+b)*.998,k=1;if(L>m){k=Math.min(L/m,o.stretch||1);a*=k;b*=k;m*=k}L=clamp(L,Math.abs(a-b)+.02,m);v=norm(v);const q=norm(flat(o.pole,v)),x=(a*a-b*b+L*L)/(2*L),e=add(ads(h,v,x),mul(q,Math.sqrt(Math.max(a*a-x*x,0)))),w=ads(h,v,L);
@@ -37,7 +40,7 @@ export function elbow(s,to,pole,a,b){const v=sub(to,s),L=clamp(len(v),Math.abs(a
 const J5=c=>c.length?[c[0],c[1],c[2],c[3]||0,c[4]||0]:[c,c,c,0,0];
 export const curls=(a,b,k)=>a.map((c,i)=>{const p=J5(c),q=J5(b[i]);return p.map((v,j)=>mix(v,q[j],k))});
 // the monkey's hand: open, on a wall, and the closed finger (index, middle, thumb)
-export const OPEN=[[6,8,8,0,0],[6,8,8,0,0],[4,6,6,0,0]],FLAT=[[-4,0,2,0,0],[-4,0,2,0,0],[-4,0,0,0,0]],SHUT=[[94,112,46,-5,0],[94,112,46,5,0],[52,66,44,0,0]];
+export const OPEN=[[9,13,12,0,0],[11,15,13,0,0],[8,12,10,0,0]],FLAT=[[-4,0,2,0,0],[-4,0,2,0,0],[-4,0,0,0,0]],SHUT=[[94,112,46,-5,0],[94,112,46,5,0],[52,66,44,0,0]];
 export const fingers=(a,b,f)=>a.map((c,i)=>{const p=J5(c),q=J5(b[i]);return p.map((v,j)=>mix(v,q[j],f[i]))});
 export const CLAW=[[-14,-14,-14],[-10,-10,-10],[-10,-10,-10]],FIST=[[82,84,-30,-5,0],[82,84,-30,5,0],[64,80,4,0,0]],HOLD=[[46,50,4,-22,0],[46,50,4,22,0],[46,44,4,0,0]];
 export function flail(S,t,k){const s=S==="L"?1:-1,q=s>0?0:2.3;return{to:[s*(.36+.10*nz(t*3.1,q)),-.16+.20*nz(t*3.7,q+1),.34+.20*nz(t*4.3,q+2)],pole:[s*.8,.5,-.3],d:norm([s*.5,-.7+.5*nz(t*3,q+4),.5*nz(t*4,q)]),up:[s*.4,.2,1],curl:[20,24,18]}}

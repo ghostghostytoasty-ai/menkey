@@ -7,8 +7,8 @@ const K=.8,VIEWS=[["WHERE I PUT IT","drag it to a good place"],["BEHIND ME","it 
 const BT={rec:[.015,.012,.115,.118],view:[.140,.074,.150,.056],fps:[.295,.074,.150,.056],turn:[.140,.012,.150,.056],hide:[.295,.012,.150,.056]};
 const clock=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 export class Cam{
-  constructor(G){this.G=G;this.r=new Rec(G.g);this.ok=Rec.can();this.on=false;this.M=null;this.dots={};this.films=[];this.acc=0;this.pv=9;this.dirty=1;this.say="";this.err="";let s={};try{s=JSON.parse(localStorage.getItem("menkeycam")||"{}")}catch(e){}this.view=[0,1,2].includes(s.view)?s.view:0;this.fps=FPS.includes(s.fps)?s.fps:30;this.self=s.self!==false}
-  keep(){try{localStorage.setItem("menkeycam",JSON.stringify({view:this.view,fps:this.fps,self:this.self}))}catch(e){}this.dirty=1}
+  constructor(G){this.G=G;this.r=new Rec(G.g);this.ok=Rec.can();this.on=false;this.M=null;this.dots={};this.films=[];this.acc=0;this.pv=9;this.dirty=1;this.say="";this.err="";let s={};try{s=JSON.parse(localStorage.getItem("menkeycam")||"{}")}catch(e){}this.view=[0,1,2].includes(s.view)?s.view:0;this.fps=FPS.includes(s.fps)?s.fps:30;this.self=s.self!==false;this.used=!!s.used}
+  keep(){try{localStorage.setItem("menkeycam",JSON.stringify({view:this.view,fps:this.fps,self:this.self,used:this.used}))}catch(e){}this.dirty=1}
   get live(){return this.on||this.r.on}                                                // a picture is needed
   get wide(){return this.live&&this.view!==2}                                          // it sees you from outside, so you need a head
   get k(){return K*this.G.P.S*(this.G.hol?1.55:1)}
@@ -18,7 +18,8 @@ export class Cam{
   axis(k){const P=this.G.P,I=this.G.inp[k],d=norm(P.rot(I.d)),u=norm(P.rot(I.u));return axes(cross(d,u),d,u,P.h[k].last)}
   free(k){const h=this.G.P.h[k];if(h.cam==="hold"&&h.busy==="cam")h.busy=null;h.cam=null}
   open(){const G=this.G,P=G.P;if(this.on){const c=pos(this.M),v=sub(c,P.head),f=mul(P.rot(G.inp.head.z),-1);if(len(v)<1.7*P.S&&dot(norm(v),f)>.45){this.on=false;for(const k of"LR")this.free(k);G.play("button",c,.5,{rate:.8});return}}
-    if(!this.ready())return;this.on=true;this.dirty=1;if(!(this.r.on&&this.view===0&&!this.lost))this.place();G.play("button",pos(this.M),.7);G.inp.buzz("L",.4,40)}
+    if(!this.ready())return;this.on=true;if(!this.used){this.used=true;this.keep()}this.dirty=1;if(!(this.r.on&&this.view===0&&!this.lost))this.place();G.play("button",pos(this.M),.7);G.inp.buzz("L",.4,40)}
+  show(){if(!this.ready())return;if(!this.on)this.open();else this.place();if(this.on)this.tell("PRESS THE LEFT STICK: I COME ANYWHERE",7)}      // the button on the camera stand
   ready(){try{this.r.open();return true}catch(e){return this.broke(e)}}
   broke(e){console.warn("camera",e.message);this.on=false;this.err=e.message;this.r.on=false;for(const k of"LR")this.free(k);this.G.msg("THE CAMERA BROKE","#ffd84a",3,"The game goes on");return false}      // a problem with the camera must never stop the game
   update(dt,T){const G=this.G,P=G.P,I=G.inp,S=P.S;if(G.world!==this.w||S!==this.S){this.w=G.world;this.S=S;for(const k of"LR")this.free(k);if(this.M||this.live)this.place()}
@@ -38,7 +39,7 @@ export class Cam{
   tell(s,t=4){this.say=s;this.st=t;this.dirty=1}
   // ---------- filming
   async toggle(){const G=this.G,r=this.r;if(this.wait||r.busy)return;if(r.on)return this.stop();if(!this.ok){this.tell("THIS BROWSER CAN NOT FILM",6);G.msg("NO FILMING HERE","#ffd84a",3,"This browser can not make videos");return}
-    this.wait=1;try{if(!this.M)this.place();if(!this.ready())return;if(await r.start(this.fps,G.snd)){this.acc=9;this.sm=null;this.now=0;this.err="";G.play("play_button",null,.7);G.inp.buzz("L",.8,90);if(!this.on)G.msg("FILMING","#ff4a38",1.6)}}catch(e){this.err=e.message;console.warn("film",e.message);this.tell("IT DID NOT START",6);G.msg("FILMING DID NOT START","#ffd84a",3,e.message)}finally{this.wait=0;this.dirty=1}}
+    this.wait=1;try{if(!this.M)this.place();if(!this.ready())return;if(!this.used){this.used=true;this.keep()}if(await r.start(this.fps,G.snd)){this.acc=9;this.sm=null;this.now=0;this.err="";G.play("play_button",null,.7);G.inp.buzz("L",.8,90);if(!this.on)G.msg("FILMING","#ff4a38",1.6)}}catch(e){this.err=e.message;console.warn("film",e.message);this.tell("IT DID NOT START",6);G.msg("FILMING DID NOT START","#ffd84a",3,e.message)}finally{this.wait=0;this.dirty=1}}
   async stop(why=""){const G=this.G;if(!this.r.on||this.wait)return;this.wait=1;try{const f=await this.r.stop();if(f){this.last=f;this.save(f);if(why==="bad")console.warn("film stopped",this.r.err);this.tell("VIDEO SAVED",8);G.play("button",null,.8);G.inp.buzz("L",.8,90);if(G.st!=="off")G.msg("VIDEO SAVED","#7dff5a",4,(why==="full"?"10 minutes is the longest. ":"")+"Look in your Files app,\nin the folder Downloads")}}catch(e){this.err=e.message;console.warn("film",e.message);this.tell("NOTHING WAS SAVED",8);if(G.st!=="off")G.msg("NOTHING WAS SAVED","#ffd84a",4,e.message)}finally{this.wait=0;this.dirty=1}}
   save(f){const d=new Date(),n=v=>String(v).padStart(2,"0"),name=`MENKEY_${d.getFullYear()}-${n(d.getMonth()+1)}-${n(d.getDate())}_${n(d.getHours())}-${n(d.getMinutes())}-${n(d.getSeconds())}.mp4`,url=URL.createObjectURL(f.blob),mk=t=>Object.assign(document.createElement("a"),{href:url,download:name,textContent:t});
     const a=mk("");document.body.append(a);a.click();a.remove();this.films.push({name,url,f});while(this.films.length>5){const o=this.films.shift();URL.revokeObjectURL(o.url);if(o.a)o.a.remove()}const L=document.getElementById("films");if(L){const b=this.films[this.films.length-1].a=mk(`Save again: ${name} (${clock(f.sec)}, ${(f.blob.size/1e6).toFixed(0)} MB)`);L.append(b);L.className="some"}}      // saved right away. The list on the page is for when the browser said no

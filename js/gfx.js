@@ -50,9 +50,9 @@ const PAIV=HEAD+`layout(location=0)in vec2 aQ;layout(location=1)in vec4 aA;layou
 const PAIF=HEAD+`in vec3 P;in vec2 q;flat in vec4 k;flat in vec3 n;flat in float L;out vec4 O;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float cap(vec2 p,vec2 a,vec2 b,float r){vec2 v=b-a,w=p-a;return length(w-v*clamp(dot(w,v)/dot(v,v),0.,1.))-r;}
 void main(){float m,u=k.z+q.x,w=k.w;if(k.y>1.5){vec2 p=vec2(q.x/w,q.y);float e=min(cap(p,vec2(.42,-.12),vec2(.62,.16),.34),min(cap(p,vec2(.7,-.26),vec2(1.72,-.40),.155),min(cap(p,vec2(.7,.16),vec2(1.76,.26),.155),cap(p,vec2(.45,.35),vec2(.98,.84),.135))));m=(1.-smoothstep(-.05,.03,e+.10*(ns(p*9.)-.5)))*(.55+.6*ns(P.xy*60.+P.zz*47.));}
-else if(k.y>.5){float e=length(vec2(q.x-clamp(q.x,0.,L),q.y*w))/w;m=1.-smoothstep(.72,1.,e+.22*(ns(vec2(u*70.,q.y*2.))-.5));}
+else if(k.y>.5){float e=length(vec2(q.x-clamp(q.x,0.,L),q.y*w))/w;m=1.-smoothstep(.80,1.,e+.16*(ns(vec2(u*46.,q.y*1.5+9.))-.5));}
 else{float y=abs(q.y),f=.62+.38*cos(q.y*9.6),st=ns(vec2(u*7.,q.y*15.+7.))*.6+ns(vec2(u*23.,q.y*34.))*.4;float dr=.52+.48*(1.-k.x),e=length(vec2(q.x-clamp(q.x,0.,L),q.y*w))/w;m=smoothstep(dr*.80-.10,dr*.80+.16,st*.72+f*.38)*(1.-smoothstep(.60,.98,e+.30*(st-.4)));}
-m*=min(1.,.35+k.x*.9);if(m<.03)discard;float d=distance(P,uEye);vec3 V=(uEye-P)/d;vec3 c=mix(vec3(.17,.006,.005),vec3(.07,.001,.001),clamp(m,0.,1.))*(amb(P+n*.3)+.006)+amb(P+reflect(-V,n))*.05*pow(1.-max(dot(n,V),0.),3.);O=vec4(fin(c,d),k.y>.5&&k.y<1.5?smoothstep(.1,.7,m):min(m,1.)*.94);}`;
+m*=min(1.,.35+k.x*.9);if(m<.03)discard;float d=distance(P,uEye);vec3 V=(uEye-P)/d;bool nail=k.y>.5&&k.y<1.5;vec3 c=(nail?mix(vec3(.066,.001,.001),vec3(.125,.003,.003),q.y*q.y):mix(vec3(.17,.006,.005),vec3(.07,.001,.001),clamp(m,0.,1.)))*(amb(P+n*.3)+.006)+amb(P+reflect(-V,n))*.05*pow(1.-max(dot(n,V),0.),3.);O=vec4(fin(c,d),nail?m:min(m,1.)*.94);}`;
 const FULV=`#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`,FULF=`#version 300 es
 precision mediump float;uniform vec4 uC;out vec4 O;void main(){O=uC;}`;
