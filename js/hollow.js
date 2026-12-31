@@ -32,7 +32,7 @@ export class Hollow{
     if(o.hold&&o.hold.pc===p){this.fresh(o);const a=this.older(h,o),b=a===h?o:h;h.hold.two=o.hold.two={d0:dist(a.p,b.p),R:mm(inv(at(a.H,[0,0,0])),at(b.H,[0,0,0]))}}}
   other(h){return this.h[h.k==="L"?"R":"L"]}  older(a,b){return a.hold.n<b.hold.n?a:b}
   fresh(h){const a=h.hold,p=a.pc;a.rel=mm(inv(h.H),p.M);a.c=pt(inv(p.M),h.p);a.off=null}
-  loose(h){const a=h.hold;if(!a)return;h.hold=null;const p=a.pc;delete p.by[h.k];p.tug={};p.M=p.Mc||p.M;p.Mc=null;const o=this.other(h);if(o.hold&&o.hold.pc===p){p.seat();o.hold.two=null;this.fresh(o)}else if(!(this.sn&&this.sn.pc===p)){p.ice=false;const t=this.G.t,m=a.m;p.hit=(s,q,i,n)=>{if(this.G.t-t>1.4||Math.abs(n[2])>.6||s<2*this.S){return}p.hit=null;this.crash(p,m,p.M,q,n,i===0&&dot(norm(dir(p.M,[0,0,1])),n)<-.3)}}}
+  loose(h){const a=h.hold;if(!a)return;h.hold=null;const p=a.pc;delete p.by[h.k];p.tug={};p.M=p.Mc||p.M;p.Mc=null;const o=this.other(h);if(o.hold&&o.hold.pc===p){p.seat();o.hold.two=null;this.fresh(o)}else if(!(this.sn&&this.sn.pc===p)){p.ice=false;const t=this.G.t,m=a.m,far=len(sub(h.v||[0,0,0],this.vel||[0,0,0]))>1.2*this.S;p.hit=!far?null:/* only a real throw can smash it, letting go never does */(s,q,i,n)=>{if(this.G.t-t>1.4||Math.abs(n[2])>.6||s<2*this.S){return}p.hit=null;this.crash(p,m,p.M,q,n,i===0&&dot(norm(dir(p.M,[0,0,1])),n)<-.3)}}}
   drop(k){this.loose(this.h[k])}                                                      // it keeps the speed of your hand, so you can throw it
   // ---------- every frame
   work(dt){const G=this.G,L=this.h.L,R=this.h.R;for(const h of[L,R]){const a=h.hold;if(!a)continue;if(!a.pc||a.pc.gone||a.pc.dead||!a.m.pcs.includes(a.pc)){h.hold=null;continue}a.t+=dt}

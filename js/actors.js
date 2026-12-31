@@ -10,7 +10,7 @@ export const SETS={whole:{p:[[0,-.02,.55,.13],[0,0,.10,.095],[...SH.R,.05],[...S
   lower:{p:[[0,0,.17,.06],[0,0,.06,.055],[-.09,0,.12,.045],[.09,0,.12,.045],[0,-.09,.12,.035]],f:[1,0,2,3],arms:"",parts:["Gore_Belly_L","Gore_Belly_R"]},
   halfL:{p:[[.07,-.02,.55,.07],[.05,0,.10,.05],[0,0,.30,.02],[...SH.L,.05],[.05,-.10,.26,.03]],f:[1,0,2,3],arms:"L",parts:["Gore_Head_L","Gore_Chest_L","Gore_Belly_L"]},
   halfR:{p:[[-.07,-.02,.55,.07],[-.05,0,.10,.05],[...SH.R,.05],[0,0,.30,.02],[-.05,-.10,.26,.03]],f:[1,0,2,3],arms:"R",parts:["Gore_Head_R","Gore_Chest_R","Gore_Belly_R"]}};
-const basis=(P,f)=>{const z=norm(sub(P[f[1]],P[f[0]])),x=norm(flat(sub(P[f[3]],P[f[2]]),z));return axes(x,cross(z,x),z,mul(add(add(P[f[0]],P[f[1]]),add(P[f[2]],P[f[3]])),.25))};
+export const basis=(P,f)=>{const z=norm(sub(P[f[1]],P[f[0]])),x=norm(flat(sub(P[f[3]],P[f[2]]),z));return axes(x,cross(z,x),z,mul(add(add(P[f[0]],P[f[1]]),add(P[f[2]],P[f[3]])),.25))};
 let IDN=0;
 export class Piece{                                                                  // one loose lump: a few points held together, plus dangling arms
   constructor(G,set,M,v=[0,0,0],o={}){this.G=G;this.id=++IDN;this.set=set;const s=o.def||SETS[set];this.parts=o.parts||s.parts;this.r=s.p.map(q=>q.slice(0,3));this.rad=s.p.map(q=>q[3]);this.f=s.f;const K=this.K=MS;this.rad=this.rad.map(r=>r*K);this.Bi=inv(basis(this.r.map(q=>mul(q,K)),this.f));this.n0=this.r.length;this.p=this.r.map(q=>pt(M,q));this.c=[];for(let i=0;i<this.n0;i++)for(let j=0;j<i;j++)this.c.push([i,j,dist(this.r[i],this.r[j])*K]);this.ch={};

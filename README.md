@@ -45,10 +45,15 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 ![The start room](pictures/start_room.jpg)
 
 ## Not in it yet
-- **Playing with other people.** You are the only real player for now. In the town the computer moves the menkeys and The Hollow.
+- **Voice chat.** You see and hear what the others do, but you can't talk in the game yet.
+- **Playing together in the town and the sandbox.** There you are alone, and in the town the computer moves the others. The hotel is online.
 - **Real money.** The things that say $5.99 are not for sale. You can try them for free.
 
-Your name, color and mucks are saved only in your own headset. The game doesn't send them anywhere.
+## Playing online: what others can see
+
+- **Together with friends:** hit PRIVATE and type the same code. **With everybody:** hit PUBLIC, up to 20 players in one server.
+- The others see your name, your color, what you wear and how you move. **Don't use your real name.** Your mucks stay in your headset.
+- There is no game company server. The headsets connect directly to each other, like in many small games. For that you and the player who holds the server get each other's internet address, and so do the free services that connect you (PeerJS, Google and Cloudflare). Any player can become the one who holds the server. The game never shows it to anybody. If you don't want that with strangers, play PRIVATE with friends only.
 
 ## Credits
 This is a fan game. It is not made by, or connected to, Another Axiom or Gorilla Tag. Most sounds come from free CC0 recordings on the Internet Archive. See [LICENSES.txt](LICENSES.txt).
