@@ -36,12 +36,15 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 ## What is in it
 - **Start room:** change your name and color, and try the shop.
 - **Sandbox:** you are The Hollow, the monster. Spawn monkeys and kill them.
+- **The Town:** a small town at night where 12 menkeys live. Be a menkey and pretend you live there so The Hollow doesn't notice you, or be The Hollow and hunt them. The computer plays the others.
 - **Play:** a waiting room, then the hotel. You can climb around, cross the rope bridge, open doors and windows, and use the elevator.
+
+![The town](pictures/town.jpg)
 
 ![The start room](pictures/start_room.jpg)
 
 ## Not in it yet
-- **Playing with other people.** You are alone in the game for now, and there are no bots.
+- **Playing with other people.** You are the only real player for now. In the town the computer moves the menkeys and The Hollow.
 - **Real money.** The things that say $5.99 are not for sale. You can try them for free.
 
 Your name, color and mucks are saved only in your own headset. The game doesn't send them anywhere.
