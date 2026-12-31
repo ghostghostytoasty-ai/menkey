@@ -24,9 +24,13 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 | Right stick | turn |
 | The Hollow: touch a monkey and hold the hold button | grab it and turn it around |
 | The Hollow: point and hold the right trigger | your spine grabs it |
-| Bloody hands on a wall | smear. Hold the trigger to draw |
+| The Hollow: smash a monkey into a wall | it dies. Head first: the head bursts |
+| The Hollow: open hand | slash with your nails, also the face |
+| Hold a trigger for 3 seconds | your nail draws with blood |
+| Bloody hand on a wall | hand trail |
+| B, A, trigger, hold button | close your fingers one by one, or make a fist |
 | Hit a button, or point at it and pull the trigger | press it |
-| Hold B or Y | go back to the start room |
+| Press the right stick and hold it | go back to the start room |
 
 ## What is in it
 - **Start room:** change your name and color, and try the shop.

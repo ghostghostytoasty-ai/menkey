@@ -1,7 +1,7 @@
 // Bones and poses. Model space: the character looks along -y, z is up, its left hand is at +x.
 import{add,sub,mul,ads,dot,cross,len,dist,norm,lerp,mix,clamp,smooth,flat,mm,inv,pt,dir,col,pos,at,rot,rz,scl,trn,between,axes,row16,ID}from"./m.js";
 export class Skel{constructor(d){this.B=d.bones;this.ix={};d.bones.forEach((b,i)=>this.ix[b]=i);this.par=d.par;this.len=d.len;this.rest=d.rest.map(row16);this.inv=this.rest.map(inv);this.loc=this.rest.map((r,i)=>d.par[i]<0?r:mm(this.inv[d.par[i]],r));this.n=d.bones.length}}
-export const MS=1.25,LIFT=.29;                                                     // how big the monkeys are, and how high the body hangs over the floor
+export const MS=1.5,LIFT=.29;                                                     // how big the monkeys are, and how high the body hangs over the floor
 const R0=axes([-1,0,0],[0,0,1],[0,1,0]),R0t=inv(R0);
 export class Pose{
   constructor(s){this.s=s;this.b=new Array(s.n).fill(null);this.pal=new Float32Array(s.n*12);this.W=new Array(s.n)}
@@ -36,6 +36,9 @@ export function elbow(s,to,pole,a,b){const v=sub(to,s),L=clamp(len(v),Math.abs(a
 // fingers joint by joint: [joint 1, 2, 3, sideways, roll] for index, middle, thumb
 const J5=c=>c.length?[c[0],c[1],c[2],c[3]||0,c[4]||0]:[c,c,c,0,0];
 export const curls=(a,b,k)=>a.map((c,i)=>{const p=J5(c),q=J5(b[i]);return p.map((v,j)=>mix(v,q[j],k))});
+// the monkey's hand: open, on a wall, and the closed finger (index, middle, thumb)
+export const OPEN=[[6,8,8,0,0],[6,8,8,0,0],[4,6,6,0,0]],FLAT=[[-4,0,2,0,0],[-4,0,2,0,0],[-4,0,0,0,0]],SHUT=[[94,112,46,-5,0],[94,112,46,5,0],[52,66,44,0,0]];
+export const fingers=(a,b,f)=>a.map((c,i)=>{const p=J5(c),q=J5(b[i]);return p.map((v,j)=>mix(v,q[j],f[i]))});
 export const CLAW=[[-14,-14,-14],[-10,-10,-10],[-10,-10,-10]],FIST=[[82,84,-30,-5,0],[82,84,-30,5,0],[64,80,4,0,0]],HOLD=[[46,50,4,-22,0],[46,50,4,22,0],[46,44,4,0,0]];
 export function flail(S,t,k){const s=S==="L"?1:-1,q=s>0?0:2.3;return{to:[s*(.36+.10*nz(t*3.1,q)),-.16+.20*nz(t*3.7,q+1),.34+.20*nz(t*4.3,q+2)],pole:[s*.8,.5,-.3],d:norm([s*.5,-.7+.5*nz(t*3,q+4),.5*nz(t*4,q)]),up:[s*.4,.2,1],curl:[20,24,18]}}
 export function monkeyPose(P,o){                                                    // o: lift, lean[3], head[3], L, R
