@@ -31,6 +31,7 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 | B, A, trigger, hold button | close your fingers one by one, or make a fist |
 | Hit a button, or point at it and pull the trigger | press it |
 | Press the right stick and hold it | go back to the start room |
+| Press the left stick | your camera. Hold the left stick: start or stop filming. The video goes to Files, Downloads |
 
 ## What is in it
 - **Start room:** change your name and color, and try the shop.

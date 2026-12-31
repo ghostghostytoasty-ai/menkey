@@ -5,8 +5,9 @@
 #vr{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}#vr:disabled{cursor:default}#vr:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 #bar{position:absolute;left:35%;right:35%;bottom:4%;height:calc(2*var(--p));background:rgba(255,255,255,.14)}#bar i{display:block;height:100%;width:0;background:#4caf50}#bar.done{display:none}
 #msg{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:94vw;padding:5px 14px;font-size:14px;border-radius:8px;background:rgba(0,0,0,.78);color:#ffd9a0;text-align:center}#msg:empty{display:none}
-canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:none;outline:0}body.play #hero,body.play #msg{display:none}body.play canvas#c{display:block}</style></head>
-<body><div id="hero"><button id="vr" disabled aria-label="Loading"></button><div id="bar"><i></i></div></div><div id="msg" role="status"></div><canvas id="c"></canvas>
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:none;outline:0}body.play #hero,body.play #msg,body.play #films{display:none}
+#films{display:none}#films.some{display:block;position:fixed;left:50%;bottom:12px;transform:translateX(-50%);max-width:94vw;padding:10px 16px;border-radius:10px;background:rgba(0,0,0,.82);font-size:16px}#films a{display:block;color:#ffb35a;padding:8px 0}body.play canvas#c{display:block}</style></head>
+<body><div id="hero"><button id="vr" disabled aria-label="Loading"></button><div id="bar"><i></i></div></div><div id="msg" role="status"></div><div id="films"><b>Your videos.</b> They are in your Files app, folder Downloads. Not there? Tap to save again:</div><canvas id="c"></canvas>
 <script>if(location.protocol==="file:"){document.getElementById("msg").textContent="Open the file Start Game.command first. Then open the address it shows you."}</script>
 <script type="module">
 import{Gfx}from"./js/gfx.js";import{World}from"./js/world.js";import{Input}from"./js/xr.js";import{Snd}from"./js/snd.js";import{Game}from"./js/game.js";import*as M from"./js/m.js";
@@ -28,7 +29,7 @@ try{const im=new Image();im.src="img/cover.png";
 }catch(e){window.READY=e.message;btn("Problem",0);say("Something went wrong: "+e.message);console.error(e)}
 const note=t=>{if(location.port==="8443")fetch("note",{method:"POST",body:String(t).slice(0,2500)}).catch(()=>{})};                    // tells only this Mac's little server
 let oops=0;const safe=f=>{try{f()}catch(e){if(window.VR&&!window.VR.soft)throw e;if(oops++<5){console.error(e);rep.err.push(e.message);note("ERROR "+e.message+" "+(e.stack||""))}}};      // one small mistake must never freeze the picture
-const step=dt=>{safe(()=>game.update(dt,inp));safe(()=>game.scene(dt));safe(()=>g.upload())};window.step_=step;
+const step=dt=>{safe(()=>game.update(dt,inp));safe(()=>game.scene(dt));safe(()=>g.upload());safe(()=>game.cam.film())};window.step_=step;
 addEventListener("error",e=>note("PAGE ERROR "+e.message+" "+e.filename+":"+e.lineno));let fs={n:0,t:0,slow:0,s:""};
 const smooth=(t,dt)=>{fs.n++;fs.t+=dt;if(dt>.02)fs.slow++;if(fs.t>20){note(`SPEED ${(fs.n/fs.t).toFixed(1)} pictures/s, slow ones ${fs.slow} of ${fs.n}, own work ${(window.cpu||0).toFixed(1)} ms, place ${game.st}, view ${inp.eyes.length?inp.eyes[0].v?ses.renderState.baseLayer.framebufferWidth+"x"+ses.renderState.baseLayer.framebufferHeight:"":""}, errors ${oops}`);fs={n:0,t:0,slow:0}}};
 const eyeVP=(e,P)=>{const p=game.P,o=p.wpt(e.p),V=M.view(o,p.rot(e.x),p.rot(e.y),p.rot(e.z));return[new Float32Array(M.mm(e.P||P,V)),o]};
@@ -39,7 +40,7 @@ const xrFrame=(t,fr)=>{if(!ses)return;ses.requestAnimationFrame(xrFrame);const g
   if(rep.n===20||rep.n===900){const q=gl.getError();if(q)rep.err.push("gl "+q)}const q=performance.now()-t0;window.cpu=(window.cpu||q)*.95+q*.05;smooth(t,dt)};
 // VR that ended badly (an error, or left within 40 seconds) is started in a simpler way the next time
 const mem=(v)=>{try{if(v===undefined)return localStorage.getItem("vrtry")==="simple";v?localStorage.setItem("vrtry","simple"):localStorage.removeItem("vrtry")}catch(e){return false}};
-const ended=()=>{ses=null;const sec=(performance.now()-rep.t)/1000,bad=rep.err.length>0||!rep.n||sec<40;for(const k of Object.keys(snd.loops))snd.end(k,.1);const place=game.st;game.st="off";if(!g.gl.isContextLost())$("vr").disabled=false;mem(bad&&!rep.simple);
+const ended=()=>{ses=null;const sec=(performance.now()-rep.t)/1000,bad=rep.err.length>0||!rep.n||sec<40;for(const k of Object.keys(snd.loops))snd.end(k,.1);const place=game.st;game.st="off";game.cam.stop();if(!g.gl.isContextLost())$("vr").disabled=false;mem(bad&&!rep.simple);
   if(bad)say(`Was it black? Send a photo of this line: ${rep.simple?"simple":"normal"} / ${rep.n} pictures / ${rep.none} without head / ${Math.round(sec)} s / ${place} / check ${rep.check} / ${rep.size} / ${[...new Set(rep.err)].slice(0,3).join("; ").slice(0,200)||"no errors"} / ${(navigator.userAgent.match(/(OculusBrowser|Chrome)\/[\d.]+/)||["?"])[0]}. Then try again, it starts in a simpler way.`);else say("")};
 $("vr").onclick=async()=>{if(!vrok||ses)return;let s=null;try{say("");$("vr").disabled=true;snd.start().catch(e=>console.warn(e));Object.assign(rep,{n:0,none:0,err:[],t:performance.now(),simple:mem(),size:""});oops=0;
   s=await navigator.xr.requestSession("immersive-vr");s.addEventListener("end",ended);s.addEventListener("visibilitychange",()=>{if(snd.c)s.visibilityState==="hidden"?snd.c.suspend():snd.c.resume()});await headset();

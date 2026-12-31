@@ -5,8 +5,8 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
 const FS=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;uniform sampler2D uT;uniform ivec2 uS;out vec4 O;
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-void main(){ivec2 f=ivec2(gl_FragCoord.xy);int W=uS.x,H=uS.y,Q=W*H/4;for(int c=0;c<4;c++){float v;if(f.y<H){v=.0627+lum(texelFetch(uT,ivec2(f.x*4+c,H-1-f.y),0).rgb)*.8588;}
-else{int i=(f.y-H)*W+f.x*4+c;bool r=i>=Q;if(r)i-=Q;int hw=W/2;vec3 k=texture(uT,vec2((float(i%hw)*2.+1.)/float(W),1.-(float(i/hw)*2.+1.)/float(H))).rgb;float y=lum(k);v=.502+(r?(k.r-y)/1.5748:(k.b-y)/1.8556)*.8784;}O[c]=v;}}`;
+void main(){ivec2 f=ivec2(gl_FragCoord.xy);int W=uS.x,H=uS.y,Q=W*H/4;float a[4];for(int c=0;c<4;c++){float v;if(f.y<H){v=.0627+lum(texelFetch(uT,ivec2(f.x*4+c,H-1-f.y),0).rgb)*.8588;}
+else{int i=(f.y-H)*W+f.x*4+c;bool r=i>=Q;if(r)i-=Q;int hw=W/2;vec3 k=texture(uT,vec2((float(i%hw)*2.+1.)/float(W),1.-(float(i/hw)*2.+1.)/float(H))).rgb;float y=lum(k);v=.502+(r?(k.r-y)/1.5748:(k.b-y)/1.8556)*.8784;}a[c]=v;}O=vec4(a[0],a[1],a[2],a[3]);}`;
 export const LONGEST=600;                                                              // seconds: 10 minutes
 export class Rec{
   constructor(g,w=1280,h=720){this.g=g;this.w=w;this.h=h;this.on=false;this.busy=0}
@@ -16,8 +16,8 @@ export class Rec{
     gl.activeTexture(gl.TEXTURE0);this.fm=fb(()=>{gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rb(gl.RGBA8,1));gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb(gl.DEPTH_COMPONENT24,1))});
     this.tex=tx(w,h);this.ft=fb(()=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.tex,0));this.yw=w/4;this.yh=h*1.5;this.yt=tx(this.yw,this.yh);this.fy=fb(()=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.yt,0));
     const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error("film: "+gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);this.p=p;this.uT=gl.getUniformLocation(p,"uT");this.uS=gl.getUniformLocation(p,"uS");this.va=gl.createVertexArray();
-    this.size=w*h*3/2;this.ring=[0,1,2,3].map(()=>{const b=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.bufferData(gl.PIXEL_PACK_BUFFER,this.size,gl.STREAM_READ);return{b,s:null,t:0}});gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-  shoot(VP,e){const gl=this.g.gl,{w,h}=this;this.open();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fm);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.g.eye(VP,e);
+    this.size=w*h*3/2;this.ring=[0,1,2,3,4,5].map(()=>{const b=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.bufferData(gl.PIXEL_PACK_BUFFER,this.size,gl.STREAM_READ);return{b,s:null,t:0}});gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  shoot(VP,e){const gl=this.g.gl,{w,h}=this;this.open();gl.bindFramebuffer(gl.FRAMEBUFFER,this.fm);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.colorMask(true,true,true,false);this.g.eye(VP,e);gl.colorMask(true,true,true,true);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.fm);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.ft);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   // ---------- one picture for the film. The numbers come back a few pictures later, so the game never waits
   keep(us){const gl=this.g.gl,q=this.ring.find(r=>!r.s);if(!q){this.lost++;return}gl.bindFramebuffer(gl.FRAMEBUFFER,this.fy);gl.viewport(0,0,this.yw,this.yh);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.useProgram(this.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex);gl.uniform1i(this.uT,0);gl.uniform2i(this.uS,this.w,this.h);gl.bindVertexArray(this.va);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);
