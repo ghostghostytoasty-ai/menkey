@@ -22,13 +22,16 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 |---|---|
 | Push off the ground and walls with your hands | run, jump, climb |
 | Right stick | turn |
+| The Hollow: touch a monkey and hold the hold button | grab it and turn it around |
+| The Hollow: point and hold the right trigger | your spine grabs it |
+| Bloody hands on a wall | smear. Hold the trigger to draw |
 | Hit a button, or point at it and pull the trigger | press it |
 | Hold B or Y | go back to the start room |
 
 ## What is in it
 - **Start room:** change your name and color, and try the shop.
 - **Sandbox:** you are The Hollow, the monster. Spawn monkeys and kill them.
-- **Play:** a waiting room, then the hotel. You can climb around, open doors and windows, and use the elevator.
+- **Play:** a waiting room, then the hotel. You can climb around, cross the rope bridge, open doors and windows, and use the elevator.
 
 ![The start room](pictures/start_room.jpg)
 
