@@ -7,6 +7,7 @@ import{Strings}from"./strings.js";
 import{wearing}from"./shop.js";
 import{elbow,LIFT,MS,curls,CLAW,FIST,HOLD,OPEN,FLAT,SHUT,fingers}from"./body.js";
 import{Net}from"./net.js";
+import{Voice}from"./voice.js";
 import{sign,proven}from"./title.js";
 const EYE=MS*(LIFT+.575),PIN=fingers(CLAW,FIST,[0,1,1]),r3=v=>Math.round(v*1000)/1000,R3=a=>a.map(r3),num=v=>typeof v==="number"&&isFinite(v),vec=(a,n=3)=>Array.isArray(a)&&a.length===n&&a.every(num),I16=v=>clamp(Math.round(v),-32767,32767);
 const LOUD=/^(hand_|hollow_(claws|scream|growl|grab|spine)|punch|scratch|stab|rip_|bone_|snap|spine_|head_snap|door_open|window_open|button$)/,SHARED={ware:1,lobby:1,hunt:1,over:1};
@@ -48,13 +49,13 @@ export class OtherHollow extends Hollow{
   at(){return this.o?add(this.o.p,[0,0,-.9]):[0,0,-50]}  eye(){return this.o?this.o.p:[0,0,-50]}
   update(dt){this.o=this.way.step(dt)||this.o;const s=this.sn;if(!s)this.k=Math.max(0,this.k-dt/.35);else{s.t+=dt;if(s.st==="go"){this.k=clamp(s.t/.22);s.at=s.m.chest()}else{this.k=1;if(!s.pc||!s.m.pcs.includes(s.pc))s.pc=s.m.pcs.find(p=>p.nid===s.id)||s.m.pcs[0];if(!s.pc)this.sn=null}}}
   show_(g,Q,dt){const o=this.o;if(!o)return;const S=this.S,lean=16,pi=o.pitch/57.3,M0=mm(rz(o.yaw),scl(S,S,S));Q.reset();Q.lift([0,0,.10]);Q.turn("body",[1,0,0],lean);const e0=Q.carry("head",[0,-.10,1.07]),lifted=clamp((Math.max(o.L.p[2],o.R.p[2])-o.p[2]+.35*S)/(.5*S)),M=at(M0,sub(o.p,dir(M0,add(e0,[0,-.10-.10*lifted,.06+.12*lifted+.10*Math.max(0,-pi-.5)])))),V=inv(M),arm=k=>{const h=o[k],hold=o.fl&(k==="L"?8:16),nail=o.fl&(k==="L"?32:64);return{to:pt(V,h.p),d:norm(dir(V,h.d)),up:norm(dir(V,h.u)),pole:[k==="L"?1.1:-1.1,.25,.3],curl:hold?HOLD:nail?PIN:fingers(CLAW,FIST,h.f),stretch:1.5}};
-    const b=o.fl&24||this.sn?1:0;this.jw=mix(this.jw||0,b,1-Math.exp(-5*dt));this.draw(g,Q,{M,dt,lean,off:[0,0,.10],L:arm("L"),R:arm("R"),head:[-o.pitch+4,0,o.turn],jaw:-8+20*this.jw,glow:1.2});const z=this.G.w.ray(o.p,[0,0,-1],3,true);if(z&&z.n[2]>.7)this.G.shadow(z.p,.42)}
+    const b=o.fl&24||this.sn?1:0,vo=this.G.on.voice.level(this.n);this.jw=mix(this.jw||0,Math.max(b,clamp(vo*2.4)),1-Math.exp((vo?-16:-5)*dt));this.draw(g,Q,{M,dt,lean,off:[0,0,.10],L:arm("L"),R:arm("R"),head:[-o.pitch+4,0,o.turn],jaw:-8+20*this.jw,glow:1.2});const z=this.G.w.ray(o.p,[0,0,-1],3,true);if(z&&z.n[2]>.7)this.G.shadow(z.p,.42)}
 }
 // a loose body part that follows what the headset of The Hollow says
 function follow(p){p.ice=true;p.frz=null;p.net=1;p.life=0;p.step=function(dt){this.age+=dt;const q=this.nq;if(q){const k=1-Math.exp(-17*dt);for(let i=0;i<this.p.length;i++)if(q[i])this.p[i]=lerp(this.p[i],q[i],k)}if(this.fit)this.fit();else this.M=mm(mm(basis(this.p,this.f),this.Bi),scl(this.K,this.K,this.K));this.still=q&&this.p.every((a,i)=>!q[i]||dist(a,q[i])<.004)?this.still+1:0;this.drip(dt)};return p}
 // ---------- the whole online game
 export class Online{
-  constructor(G){this.G=G;this.can=typeof WebSocket!=="undefined"&&typeof RTCPeerConnection!=="undefined";this.net=null;this.out=[];this.q=[];this.t=0;this.at_=0;this.pt=0;this.doors=new Map();this.sigs=new Map();this.checked=new Map();this.ink=[];this.gaps={};this.pend="";this.auto=false;this.page=0;this.key=0;this.sent=0;this.sig="";this.sfor="";this.seen=0;let s={};try{s=JSON.parse(localStorage.getItem("menkeypeople")||"{}")}catch(e){}this.marks=s.marks&&typeof s.marks==="object"?s.marks:{};this.pid=typeof s.id==="string"&&s.id.length>8?s.id:"";if(!this.pid){this.pid=[...crypto.getRandomValues(new Uint8Array(9))].map(v=>v.toString(36).padStart(2,"0")).join("");this.keep()}
+  constructor(G){this.G=G;this.can=typeof WebSocket!=="undefined"&&typeof RTCPeerConnection!=="undefined";this.net=null;this.out=[];this.q=[];this.t=0;this.at_=0;this.pt=0;this.doors=new Map();this.sigs=new Map();this.checked=new Map();this.ink=[];this.gaps={};this.pend="";this.auto=false;this.page=0;this.key=0;this.sent=0;this.sig="";this.sfor="";this.seen=0;let s={};try{s=JSON.parse(localStorage.getItem("menkeypeople")||"{}")}catch(e){}this.marks=s.marks&&typeof s.marks==="object"?s.marks:{};this.voice=new Voice(this);this.pid=typeof s.id==="string"&&s.id.length>8?s.id:"";if(!this.pid){this.pid=[...crypto.getRandomValues(new Uint8Array(9))].map(v=>v.toString(36).padStart(2,"0")).join("");this.keep()}
     if(this.can){this.net=new Net({hello:()=>this.hello(),msg:m=>this.msg(m),bin:b=>this.bin(b),state:(s,w)=>this.state(s,w)});this.slow=setInterval(()=>{const t=performance.now();if(this.last&&t-this.last>400&&this.net.state!=="off"){if(t-this.last>45000)this.net.leave();else this.net.tick()}},200)}}      // the headset is off for a moment: the connection stays. After 45 s you leave the server
   keep(){try{localStorage.setItem("menkeypeople",JSON.stringify({id:this.pid,marks:this.marks}))}catch(e){}}
   get live(){return!!(this.net&&this.net.online&&this.net.room&&this.net.n)}
@@ -64,7 +65,7 @@ export class Online{
   get shared(){return!!SHARED[this.G.st]&&!this.G.solo}
   get lobby(){return this.live?this.room.ps.filter(p=>p.place==="lobby").length:0}
   get count(){return this.live?this.room.ps.length:1}
-  hello(){const G=this.G,ok=this.sig&&this.sfor===this.net.nid+G.title;return{name:G.name,color:G.color,wear:G.shop.p.wear,og:G.shop.og,pid:this.pid,title:ok?G.title:"",sig:ok?this.sig:"",place:G.st==="sand"||G.st==="town"||G.solo?"sand":"ware"}}
+  hello(){const G=this.G,ok=this.sig&&this.sfor===this.net.nid+G.title;return{name:G.name,color:G.color,wear:G.shop.p.wear,og:G.shop.og,a:typeof AudioDecoder==="undefined"?1:0,pid:this.pid,title:ok?G.title:"",sig:ok?this.sig:"",place:G.st==="sand"||G.st==="town"||G.solo?"sand":"ware"}}
   changed(){if(this.live)this.net.send({t:"set",...this.hello()})}
   prove(){const G=this.G,k=this.net.nid+G.title;if(!G.title||!this.live||this.sfor===k)return;this.sfor=k;this.sig="";sign(G.tcode,this.net.nid).then(s=>{if(this.sfor===k){this.sig=s;this.changed()}},()=>{})}
   // ---------- connecting
@@ -73,7 +74,7 @@ export class Online{
   enter(place){this.wasIn=0;this.pend="";if(this.net){if(this.live){this.pend=place;this.net.send({t:"at",p:place})}else if(place==="ware")this.connect()}this.reset()}
   reset(){this.others=new Map();this.hol=null;this.sigs.clear();this.snk="";this.late=null;this.out=[];this.q=[];this.ink=[];this.doors.clear()}
   state(s,w){const G=this.G;if(G.dirty)G.dirty.srv=G.dirty.tab=G.dirty.onl=G.dirty.con=1;if(s==="on"){this.seen=0}if(s==="alone"){if(this.auto){this.auto=false;G.solo=true;G.go(()=>G.toWait());G.msg(w||"NO CONNECTION","#ffd84a",5,"You play alone until it works")}else if(this.shared&&(G.st==="lobby"||G.st==="hunt"||G.st==="over")){G.msg("CONNECTION LOST","#ffd84a",5);G.go(()=>G.toWarehouse())}else if(w&&w!=="NO CONNECTION")G.msg(w,"#ffd84a",5)}if(s==="move"&&this.shared&&G.st!=="ware")G.msg("ONE MOMENT","#8fe9ff",4,"The player with the server left. Connecting again")}
-  stop(){if(this.net)this.net.leave();this.last=0;this.auto=false;this.reset()}
+  stop(){this.voice.stop();this.voice.hush();if(this.net)this.net.leave();this.last=0;this.auto=false;this.reset()}
   // ---------- messages
   msg(m){const G=this.G;if(m.t==="room"){const k=m.r.ph+m.r.n;if(this.key!==k){this.key=k;if(m.r.ph!=="idle"&&G.st==="lobby")G.lobbyNews()}if(this.pend&&this.me()&&this.me().place===this.pend)this.pend="";if(G.dirty)G.dirty.srv=G.dirty.tab=G.dirty.onl=1;if(this.auto&&this.live){this.auto=false;this.net.send({t:"play"})}if(G.st==="lobby")G.lobbyNews();this.people();return}
     if(m.t==="c"){if(this.shared&&(G.st==="lobby"||G.st==="hunt"))G.clock=m.c;return}
@@ -99,7 +100,7 @@ export class Online{
     if(mine&&m.a&&o.hp<hp-1){G.red=Math.max(G.red,.38);G.inp.buzz("L",.8,120);G.inp.buzz("R",.8,120)}
     if(al&&!m.a){o.alive=false;o.hp=0;G.died(o)}}
   quiet(f){this.rx=true;try{f()}finally{this.rx=false}}
-  bin(b){if(!this.live||!this.shared)return;if(b[0]===1){for(let i=1;i+1<b.length;){const n=b[i],l=b[i+1],d=b.subarray(i+2,i+2+l);i+=2+l;if(d.length!==l)break;const o=unpack(d);if(!o)continue;if(this.hol&&n===this.hol.n&&o.fl&1)this.hol.put(o);else{const m=this.others.get(n);if(m&&!(o.fl&1))m.put(o)}}}
+  bin(b){if(!this.live||!this.shared)return;if(b[0]===3)this.voice.hear(b);else if(b[0]===1){for(let i=1;i+1<b.length;){const n=b[i],l=b[i+1],d=b.subarray(i+2,i+2+l);i+=2+l;if(d.length!==l)break;const o=unpack(d);if(!o)continue;if(this.hol&&n===this.hol.n&&o.fl&1)this.hol.put(o);else{const m=this.others.get(n);if(m&&!(o.fl&1))m.put(o)}}}
     else if(b[0]===2&&b[1]===this.r.mon&&!this.G.hol){const v=new DataView(b.buffer,b.byteOffset,b.length);let k=3;for(let c=b[2];c-->0&&k+4<=b.length;){const o=this.find(b[k]),id=v.getUint16(k+1),n=b[k+3];k+=4;if(k+n*6>b.length)break;const p=o&&o.pcs.find(x=>x.nid===id),q=[];for(let i=0;i<n;i++){q.push([v.getInt16(k)/1000,v.getInt16(k+2)/1000,v.getInt16(k+4)/1000]);k+=6}if(p&&n===p.p.length)p.nq=q}}}
   // ---------- who is here
   people(){const G=this.G;if(!this.live||!this.others||!this.shared||G.going)return;const me=this.net.n,here=G.st==="ware"?"ware":G.st==="lobby"?"lobby":"hunt",hunt=here==="hunt",r=this.r,ids=new Set();
@@ -118,7 +119,7 @@ export class Online{
     if(this.late){this.q.push(...this.late);this.late=null}const s=H.sn,k=s?s.st+s.m.n+(s.pc?s.pc.id:""):"";if(k!==this.snk){this.snk=k;this.q.push(s?{e:"sn",s:s.st,n:s.m.n,a:s.pc?s.pc.id&65535:0}:{e:"sn",s:"",n:0})}}
   parts(){const L=[];this.rot=(this.rot||0)+1;let j=0;for(const m of this.others.values())for(const p of m.pcs)if(p.still<=44||(this.rot+j++*7)%40===0)L.push([m.n,p]);if(!L.length)return;const N=L.slice(0,20),b=new Uint8Array(2+N.reduce((a,[,p])=>a+4+p.p.length*6,0)),v=new DataView(b.buffer);b[0]=2;b[1]=N.length;let k=2;for(const[n,p]of N){b[k]=n;v.setUint16(k+1,p.id&65535);b[k+3]=p.p.length;k+=4;for(const q of p.p){for(let i=0;i<3;i++)v.setInt16(k+i*2,I16(q[i]*1000));k+=6}}this.net.fast(b)}
   // ---------- every picture: before the game moves
-  tick(dt){this.last=performance.now();if(!this.net)return;this.t+=dt;const G=this.G;if(this.net.state==="off"&&G.st==="ware")this.connect();this.net.tick();if(this.auto&&(this.wt+=dt)>14){this.auto=false;G.solo=true;G.go(()=>G.toWait());G.msg("NO CONNECTION","#ffd84a",5,"You play alone until it works")}if(!this.live)return;this.prove();if(!G.going)this.follow();
+  tick(dt){this.last=performance.now();if(!this.net)return;this.t+=dt;const G=this.G;if(this.net.state==="off"&&G.st==="ware")this.connect();this.net.tick();this.voice.tick(dt);if(this.auto&&(this.wt+=dt)>14){this.auto=false;G.solo=true;G.go(()=>G.toWait());G.msg("NO CONNECTION","#ffd84a",5,"You play alone until it works")}if(!this.live)return;this.prove();if(!G.going)this.follow();
     if((this.pt-=dt)<=0){this.pt=.5;this.people()}if(G.st==="hunt"&&!G.caught&&G.me&&G.me.alive&&!G.ghost&&G.red>0)G.red=Math.max(0,G.red-dt*.5)}
   // the server says where you belong, the game goes there
   follow(){const G=this.G,p=this.me(),r=this.r;if(!p||this.pend)return;const w=G.st==="ware"||G.st==="sand"||G.st==="town"?G.st:"";if(w&&p.place!==w&&(w!=="ware"||p.place==="sand"||p.place==="town")){this.pend=w;this.net.send({t:"at",p:w});return}if(!this.shared)return;if(p.place==="lobby"&&G.st!=="lobby")G.go(()=>G.toWait());else if(p.place==="hunt"){if(r.ph==="hunt"&&G.st!=="hunt"&&G.st!=="over"||r.ph==="hunt"&&this.hn!==r.n)G.go(()=>G.toHunt());else if(r.ph==="over"&&G.st==="hunt"){const H=r.mon===p.n,al=G.me&&G.me.alive&&!G.ghost,left=r.in.filter(n=>n!==r.mon&&!r.dead.includes(n)).length;if(r.res==="left")G.over(!H,"THE HOLLOW LEFT","");else if(r.res==="time")G.over(true,"TIME IS UP","");else if(r.res==="hollow")G.over(H,H?"YOU KILLED THEM ALL":"NOBODY MADE IT","");else G.over(!H&&al,H?"TIME IS UP":al?"YOU SURVIVED":"TIME IS UP",left+" got away")}}else if(p.place==="ware"&&(G.st==="lobby"||G.st==="hunt"||G.st==="over")){G.msg("NEW SERVER","#ffd84a",4,"The old one is gone");G.go(()=>G.toWarehouse())}}
