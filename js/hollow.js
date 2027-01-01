@@ -13,7 +13,7 @@ const near=(l,a,b)=>{const v=sub(b,a),t=clamp(dot(sub(l,a),v)/(dot(v,v)||1e-9));
 const SPOT={head:[0,-.02,.55],neck:[0,0,.40],bottom:[0,0,.05],left:[.13,0,.28],right:[-.13,0,.28],body:[0,0,.28]};   // only for The Hollow of the computer
 const isArm=p=>p==="armL"||p==="armR";
 export class Hollow{
-  constructor(G,S=HS){this.G=G;this.S=S;this.str=new Strings(G);this.M=ID();this.tail=new Tail(S);this.k=0;this.h={L:{k:"L",p:[0,0,0],d:[0,-1,0],u:[0,0,1],v:[0,0,0],tw:[],sc:0},R:{k:"R",p:[0,0,0],d:[0,-1,0],u:[0,0,1],v:[0,0,0],tw:[],sc:0}};this.jaw=-10;this.yaw=0;this.sn=null;this.pos=[0,0,0];this.scream=0;this.root=[0,0,1];this.kills=0}
+  constructor(G,S=HS){this.G=G;this.S=S;this.str=new Strings(G);this.M=ID();this.sp0=SP0;this.tail=new Tail(S);this.k=0;this.h={L:{k:"L",p:[0,0,0],d:[0,-1,0],u:[0,0,1],v:[0,0,0],tw:[],sc:0},R:{k:"R",p:[0,0,0],d:[0,-1,0],u:[0,0,1],v:[0,0,0],tw:[],sc:0}};this.jaw=-10;this.yaw=0;this.sn=null;this.pos=[0,0,0];this.scream=0;this.root=[0,0,1];this.kills=0}
   at(){return pt(this.M,[0,0,.3])}  eye(){return this.eyeP||pt(this.M,[0,-.1,1.05])}
   // ---------- hands: where they are, how they are turned, how fast
   hand(k,p,d,u,dt){const h=this.h[k];h.v=mul(sub(p,h.p0||p),1/Math.max(dt,.004));h.p0=p;h.p=p;h.d=d;h.u=u;h.H=axes(cross(d,u),d,u,p);h.tw.push({t:this.G.t,R:h.H});while(h.tw.length>2&&this.G.t-h.tw[0].t>.22)h.tw.shift()}
@@ -106,11 +106,12 @@ export class Hollow{
     const M=mm(R,scl(K,K,K));p.fx=at(M,sub(s.at,dir(M,[0,0,.2])))}
   // ---------- drawing
   build(P,o){                                                                        // o: M, lean, off, twist, L, R (arms in model space), look/head, jaw
-    this.M=o.M;const I=inv(o.M);P.reset();P.lift(o.off||[0,0,.10]);P.turn("body",[1,0,0],o.lean??14);P.turn("body",[0,0,1],o.twist||0);const root=pt(o.M,P.carry("body",SP0)),back=norm(dir(o.M,[0,1,.05]));this.root=root;let J;const T=this.tail.step(root,back,o.dt,this.G.w);if(this.k>0){const s=this.sn,rt=norm(dir(o.M,[-1,0,0])),up=add(norm(add([0,0,1],mul(back,.35))),mul(rt,.30)),z=mul(up,this.S/1.45);let C;                          // over the right shoulder
+    this.M=o.M;const I=inv(o.M);P.reset();P.lift(o.off||[0,0,.10]);P.turn("body",[1,0,0],o.lean??14);P.turn("body",[0,0,1],o.twist||0);const root=pt(o.M,P.carry("body",this.sp0)),back=norm(dir(o.M,[0,1,.05]));this.root=root;let J;const T=this.tail.step(root,back,o.dt,this.G.w);if(this.k>0){const s=this.sn,rt=norm(dir(o.M,[-1,0,0])),up=add(norm(add([0,0,1],mul(back,.35))),mul(rt,.30)),z=mul(up,this.S/1.45);let C;                          // over the right shoulder
       if(s){const tip=s.st==="go"?s.at:pt(s.pc.M,[0,-.04,.31]),K=s.st==="go"?smooth(0,1,this.k):1;C=strike(root,tip,K,z);if(s.st==="up"&&s.pc){const W=wrap(root,s.pc.M,z,this.S,this.G.t),q=smooth(0,.32,s.t);C=C.map((p,i)=>lerp(p,W[i],q))}this.last=C.map(p=>sub(p,root))}else C=(this.last||T.map(p=>sub(p,root))).map(p=>add(root,p));
       const b=smooth(0,.35,this.k);J=T.map((p,i)=>lerp(p,C[i],b));this.tail.p=J.map(p=>p.slice());this.tail.o=J.map(p=>p.slice())}else J=T;
-    hollowPose(P,{...o,J:J.map(p=>pt(I,p))});if(o.noHead)P.noHead()}
-  draw(g,P,o){this.build(P,o);const row=g.pose(P.apply());g.add(row,"Hollow_Body",o.M,{glow:o.glow??1,wet:o.wet,at:pt(o.M,[0,0,.8])});if(!o.noHead)this.eyeP=pt(o.M,P.carry("head",[0,-.12,1.10]))}
+    hollowPose(P,{...o,...this.extra(o,I),J:J.map(p=>pt(I,p))});this.more(P,o);if(o.noHead)P.noHead()}
+  extra(){return null}  more(){}  get body_(){return"Hollow_Body"}  get kind(){return"H"}  get title(){return"THE HOLLOW"}
+  draw(g,P,o){this.build(P,o);const row=g.pose(P.apply());g.add(row,this.body_,o.M,{glow:o.glow??1,wet:o.wet,at:pt(o.M,[0,0,.8])});if(!o.noHead)this.eyeP=pt(o.M,P.carry("head",[0,-.12,1.10]))}
 }
 // ---------- The Hollow played by the computer
 export class HollowBot extends Hollow{

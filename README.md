@@ -26,6 +26,8 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 | The Hollow: point and hold the right trigger | your spine grabs it |
 | The Hollow: smash a monkey into a wall | it dies. Head first: the head bursts |
 | The Hollow: open hand | slash with your nails, also the face |
+| The Skinner: hold the right trigger | your blade comes out. Drag it over a monkey, alive or dead: the skin comes off |
+| The Skinner: X button | look like any menkey, without your name. Press again: you are The Skinner again |
 | Hold a trigger for 3 seconds | your nail draws with blood, like a pen |
 | Bloody hand on a wall | hand trail |
 | Hold button | make a fist |
@@ -36,8 +38,9 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 
 ## What is in it
 - **Start room:** change your name and color, open your camera, and walk through the yellow door into the shop.
-- **Sandbox:** you are The Hollow, the monster. Spawn monkeys and kill them.
-- **The Town:** online, for 2 players or more. A small town at night where 12 menkeys live as NPCs. One player is The Hollow, picked at random. The others get a new look and pretend to be NPCs. PUBLIC, or PRIVATE with a code (3 to 10 letters or numbers).
+- **Two monsters:** The Hollow and The Skinner. Choose on the board in the start room, or take RANDOM.
+- **Sandbox:** you are the monster. Spawn monkeys and kill them.
+- **The Town:** online, for 2 players or more. A small town at night where 12 menkeys live as NPCs. One player is the monster, picked at random. The others get a new look and pretend to be NPCs. PUBLIC, or PRIVATE with a code (3 to 10 letters or numbers).
 - **Play:** a waiting room, then the hotel. You can climb around, cross the rope bridge, open doors and windows, and use the elevator.
 
 ![The town](pictures/town.jpg)
