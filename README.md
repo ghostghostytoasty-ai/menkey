@@ -41,14 +41,18 @@ There is nothing to install. It only works in a VR headset, not on a phone or a 
 - **Two monsters:** The Hollow and The Skinner. Choose on the board in the start room, or take RANDOM.
 - **Sandbox:** you are the monster. Spawn monkeys and kill them.
 - **The Town:** online, for 2 players or more. A small town at night where 12 menkeys live as NPCs. One player is the monster, picked at random. The others get a new look and pretend to be NPCs. PUBLIC, or PRIVATE with a code (3 to 10 letters or numbers).
-- **Play:** a waiting room, then the hotel. You can climb around, cross the rope bridge, open doors and windows, and use the elevator.
+- **Play:** a waiting room where you **vote for the map**. Hit HOTEL or CORNFIELD, most votes win, a tie is random.
+- **Hotel:** climb around, cross the rope bridge, open doors and windows, and use the elevator.
+- **Cornfield:** a big maze at night. The corn is taller than the monster. You can hide inside it, but there you are slow, the corn moves and it rustles. Watch the scarecrows.
+
+![The cornfield](pictures/cornfield.jpg)
 
 ![The town](pictures/town.jpg)
 
 ![The start room](pictures/start_room.jpg)
 
 ## Not in it yet
-- **Playing together in the sandbox.** There you are alone. The hotel and the town are online.
+- **Playing together in the sandbox.** There you are alone. The hotel, the cornfield and the town are online.
 - **Real money.** The things that say $5.99 are not for sale. You can try them for free.
 
 ## Voice chat

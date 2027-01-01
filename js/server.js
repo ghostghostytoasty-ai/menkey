@@ -2,7 +2,7 @@
 // It knows nothing about pictures or connections, so it can be tested alone and could move to a real server later.
 import{COLORS}from"./actors.js";
 import{SLOT,monster}from"./shop.js";
-const KIND={H:1,S:1};                                                              // The Hollow, The Skinner
+const KIND={H:1,S:1},MAPS={H:1,C:1};                                               // The Hollow, The Skinner. Maps of the hotel round: hotel, cornfield
 export const MAX=20,WAIT=25,LONG=240,REST=7;
 const PLACES={ware:1,sand:1},plain=s=>s.replace(/ /g,"").replace(/0/g,"O").replace(/3/g,"E").replace(/1/g,"I");
 // voices: how far one can be heard. Talking 18 m, a scream up to 45 m. Loudness goes over the net as 0 to 255
@@ -13,21 +13,24 @@ export function tidy(m){                                                        
   o.m=Object.hasOwn(KIND,s(m.m))?m.m:"R";o.og=!!m.og;o.a=m.a?1:0;o.pid=s(m.pid).slice(0,24);o.title=m.title==="OWNER"||m.title==="CREATOR"?m.title:"";o.sig=o.title?s(m.sig).slice(0,120):"";return o}
 // one kind of round: its waiting room, its map, its clock. The hotel (r) and the town (w) have one each in the same server, so friends with one code can play both
 class Round{
-  constructor(S,k,wait,map,min,old){Object.assign(this,{S,k,wait,map,min,last:0,before:0,sec:0,end:0});this.r={n:0,ph:"idle",clock:0,mon:0,k:"H",in:[],dead:[],seed:1,res:""};if(old){Object.assign(this.r,old);this.r.in=[...old.in];this.r.dead=[...old.dead]}}
+  constructor(S,k,wait,map,min,old){Object.assign(this,{S,k,wait,map,min,last:0,before:0,sec:0,end:0});this.r={n:0,ph:"idle",clock:0,mon:0,k:"H",in:[],dead:[],seed:1,res:"",v:{},map:"H"};if(old){Object.assign(this.r,old);this.r.in=[...old.in];this.r.dead=[...old.dead];this.r.v={...old.v}}}
   get L(){return this.S.at(this.wait)}
-  quit(n){const r=this.r;r.in=r.in.filter(i=>i!==n);r.dead=r.dead.filter(i=>i!==n);this.S.dirty=true;if(r.ph==="wait"){if(!this.L.length)this.idle();else if(r.mon===n)this.draw()}}
+  quit(n){const r=this.r;r.in=r.in.filter(i=>i!==n);r.dead=r.dead.filter(i=>i!==n);delete r.v[n];this.S.dirty=true;if(r.ph==="wait"){if(!this.L.length)this.idle();else if(r.mon===n)this.draw()}}
   check(){const L=this.L,r=this.r;if(L.length>1&&(this.few===undefined||this.few<2||!L.some(p=>p.n===r.mon))||r.mon&&!L.some(p=>p.n===r.mon))this.draw()}      // is The Hollow still here? If not, draw again
   idle(){Object.assign(this.r,{ph:"idle",clock:0,mon:0,in:[],dead:[]});this.S.dirty=true}
   // who is The Hollow? Hotel: alone you take turns, together it is drawn and nobody is it twice in a row. Town: really random, only never 3 times in a row
   draw(){const L=this.L,r=this.r,q=L.map(p=>({id:p.n,og:p.og}));if(this.min>1)r.mon=L.length<2?0:monster(q.length>1&&this.last===this.before?q.filter(p=>p.id!==this.last):q,0);else if(L.length<2){const a=L[0];r.mon=a&&(a.og?r.n%3!==0:r.n%2===1)?a.n:0}else r.mon=monster(q,this.last);this.few=L.length;this.which();this.S.dirty=true}
   // The Hollow or The Skinner? What this player chose. RANDOM: it takes turns with the rounds
   which(){const r=this.r,p=this.L.find(p=>p.n===r.mon);r.k=!p?"H":p.m!=="R"?p.m:(r.seed+r.n)%2?"S":"H"}
+  // the vote for the map: one vote each, you can change it until the clock says 0. Most votes win, a tie or no votes at all: drawn
+  vote(n,m){if(this.k!=="r"||typeof m!=="string"||!Object.hasOwn(MAPS,m)||this.r.v[n]===m)return;this.r.v[n]=m;this.S.dirty=true}
+  choose(){const r=this.r,c={H:0,C:0};for(const p of this.L)if(r.v[p.n])c[r.v[p.n]]++;r.map=c.H>c.C?"H":c.C>c.H?"C":Math.random()<.5?"H":"C";r.v={}}
   begin(){const r=this.r;Object.assign(r,{n:r.n+1,ph:"wait",clock:WAIT,in:[],dead:[],mon:0,seed:1+Math.floor(Math.random()*1e6)});this.sec=0;this.end=0;if(this.min<2)this.draw();this.S.dirty=true}      // the town tells nobody who it is before it starts
   over(res){const r=this.r;r.ph="over";r.clock=REST;r.res=res;this.S.dirty=true}
   came(){const r=this.r;if(r.ph==="idle")this.begin();else if(r.ph==="wait"){if(this.min<2&&this.few<2)this.draw()}else if(this.min<2&&r.in.length<2){for(const q of this.S.at(this.map))q.place=this.wait;this.begin()}}      // somebody played alone: that round stops, so friends do not have to wait 4 minutes
   multi(m){const r=this.r;if(r.n!==this.mn){this.mn=r.n;this.mm=false}if(m.length&&r.mon)this.mm=true;return this.mm}      // was there ever a monkey to hunt in this round?
   tick(dt,hold){const r=this.r,S=this.S;if(r.ph==="idle")return;if(r.ph==="wait"&&this.L.length<this.min)r.clock=WAIT;else r.clock-=dt;this.sec-=dt;if(this.sec<=0){this.sec=1;for(const q of S.ps.values())S.out.to(q.nid,{t:"c",k:this.k,c:+r.clock.toFixed(2)})}      // too few players: the clock waits
-    if(r.ph==="wait"&&r.clock<=0){const L=this.L;if(!L.length)this.idle();else{if(this.min>1)this.draw();else this.check();this.which();r.ph="hunt";r.clock=LONG;r.in=L.map(p=>p.n);r.dead=[];this.before=this.last;this.last=r.mon;for(const p of L)p.place=this.map;S.dirty=true}}
+    if(r.ph==="wait"&&r.clock<=0){const L=this.L;if(!L.length)this.idle();else{if(this.min>1)this.draw();else this.check();this.which();if(this.k==="r")this.choose();r.ph="hunt";r.clock=LONG;r.in=L.map(p=>p.n);r.dead=[];this.before=this.last;this.last=r.mon;for(const p of L)p.place=this.map;S.dirty=true}}
     else if(r.ph==="hunt"&&!hold){const m=r.in.filter(n=>n!==r.mon),live=m.filter(n=>!r.dead.includes(n));if(!r.in.length)this.idle();else if(r.mon&&!r.in.includes(r.mon))this.over("left");else if(this.min>1&&!m.length)this.over("gone");else if(this.multi(m)&&!live.length){if((this.end=(this.end||0)+dt)>2.5)this.over("hollow")}else if(r.clock<=0)this.over(m.length&&r.mon?"monkeys":"time")}
     else if(r.ph==="over"&&r.clock<=0){for(const p of S.at(this.map))p.place=this.wait;if(this.L.length)this.begin();else this.idle()}}
 }
@@ -48,6 +51,7 @@ export class Server{
     if(m.t==="set"){Object.assign(p,tidy(m));this.dirty=true}
     else if(m.t==="at"){if(!Object.hasOwn(PLACES,String(m.p)))return;p.place=m.p;if(R)this.quit(p.n);this.dirty=true}
     else if(m.t==="play"){if(R)return;const W=m.m==="town"?this.town:this.hotel;p.place=W.wait;this.dirty=true;W.came()}
+    else if(m.t==="vote"){if(R&&p.place===R.wait)R.vote(p.n,m.m)}
     else if(m.t==="dead"){const n=m.n|0;if(r&&r.ph==="hunt"&&(p.n===r.mon||p.n===n)&&n!==r.mon&&r.in.includes(n)&&!r.dead.includes(n)){r.dead.push(n);this.dirty=true}}
     else if(m.t==="rep"){const q=this.by(m.n|0);if(!q||q===p)return;m.on?q.rep.add(p.n):q.rep.delete(p.n);if(q.rep.size>=Math.max(2,Math.ceil((this.ps.size-1)*.5))&&q.nid!==this.out.me){if(q.pid)this.bad.add(q.pid);this.out.to(q.nid,{t:"kick"});this.out.kick(q.nid);this.gone(q.nid,true)}}      // half of the others reported this player: out
     else if(m.t==="ev"){const o={...m,f:p.n};for(const q of this.ps.values())if(q!==p&&q.place===p.place&&p.place!=="sand")this.out.to(q.nid,o)}}

@@ -15,6 +15,9 @@ export class World{
       o.yaw0=this.wallYaw(o)||0;const d=Math.atan2(o.M0[1],o.M0[0])-o.yaw0;o.a=clamp(Math.atan2(Math.sin(d),Math.cos(d)),...o.lim);this.turn(o)}
   }
   wallYaw(o){const m=o.name.match(/F\d_([NESW])\d/);if(m)return{N:0,E:-Math.PI/2,S:Math.PI,W:Math.PI/2}[m[1]];const c=o.name.match(/Door_(N[EW])_/);return c?{NE:0,NW:Math.PI/2}[c[1]]:undefined}
+  // the corn of the cornfield (made by scripts/map/corn_layout.py). deep: how many metres this spot is inside the corn. 0 = on a path, above the corn, or a map without corn
+  setCorn(J,buf){const m=J.mask;this.corn={J,buf,m:new Uint8Array(buf,...m.data),n:m.n,o:m.o,c:m.c,xy:new Float32Array(buf,...J.xy),by:new Uint8Array(buf,...J.by)};return this}
+  deep(p){const k=this.corn;if(!k||!(p[2]<3.2))return 0;const n=k.n,x=Math.min(Math.max((p[0]-k.o)/k.c-.5,0),n-1.001),y=Math.min(Math.max((p[1]-k.o)/k.c-.5,0),n-1.001);if(x!==x||y!==y)return 0;const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,m=k.m,o=j*n+i;return((m[o]*(1-a)+m[o+1]*a)*(1-b)+(m[o+n]*(1-a)+m[o+n+1]*a)*b)/100}
   key(x,y,z){return(x+512)*1048576+(y+512)*1024+(z+512)}
   turn(o){o.M=mm(trn(pos(o.M0)),rz(o.yaw0+o.a));this.moved(o)}
   moved(o){o.I=inv(o.M);if(o.mid)o.c=pt(o.M,o.mid)}

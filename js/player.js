@@ -23,6 +23,7 @@ export class Player{
       const v=sub(cur,h.last);v[2]-=2*g*dt*dt;c[k]=this.cast(h.last,v,this.hr,.03,k);if(c[k])mv[k]=was[k]?sub(h.last,cur):sub(c[k].p,cur)}
     const touch=!!(c.L||c.R);let m=[0,0,0];if((c.L||was.L)&&(c.R||was.R)&&(mv.L||mv.R))m=mul(add(mv.L||[0,0,0],mv.R||[0,0,0]),.5);else m=add(mv.L||[0,0,0],mv.R||[0,0,0]);
     if(touch){this.vel=[0,0,0];this.air=0}else{this.vel[2]-=g*dt;const s=len(this.vel);if(s>14)this.vel=mul(this.vel,14/s);m=add(m,mul(this.vel,dt));this.air+=dt}
+    if(w.corn)m=this.wade(w,m,mv,touch,dt);
     // 2. the head and the body must not go through walls
     let tgt=add(head,m),d=sub(tgt,this.head);let hh=w.sweep(this.head,this.HR,d);if(hh&&hh.h.o&&hh.h.o.hinge&&w.push(hh.h.o,hh.h.q,mul(d,1-hh.k))){this.pushed=hh.h.o;hh=w.sweep(this.head,this.HR,d)}if(hh){const n=hh.h.n,sl=flat(mul(d,1-hh.k),n),g2=w.sweep(hh.p,this.HR,sl);const e=g2?g2.p:add(hh.p,sl);tgt=e;if(!touch){const vn=dot(this.vel,n);if(vn<0)this.vel=ads(this.vel,n,-vn)}}
     if(this.big&&hh&&!(hh.h.o&&hh.h.o.hinge)){                                   // something in front of its face, but lower down it is free: a door. It bends down by itself
@@ -43,6 +44,9 @@ export class Player{
     // 4. how fast are we going? pushing off fast enough makes a jump
     const v=mul(sub(this.rig,old),1/Math.max(dt,.004));this.hist.push(v);if(this.hist.length>Math.max(5,Math.round(.085/dt)))this.hist.shift();if(this.h.L.on||this.h.R.on||touch){const a=mul(this.hist.reduce(add,[0,0,0]),1/this.hist.length),s=len(a);if(s>.4){this.vel=mul(a,Math.min(s*1.1,7*Math.sqrt(Math.min(this.S,2.3)))/s);if(this.vel[2]>0)this.vel[2]=Math.min(this.vel[2]*mix(1,JUMP,clamp((this.vel[2]-.7)/1.6)),8.4*Math.sqrt(Math.min(this.S,1.9)))}}      /* a push down really throws you up; running stays as it was */
     if(this.rig.some(x=>!isFinite(x)))this.bad=true}
+  // deep in the corn you are slow: the stalks hold you back. Hands on the ground slip by what was lost, so nothing builds up and throws you later
+  wade(w,m,mv,touch,dt){const H=this.head,q=w.deep([H[0],H[1],H[2]-this.bq]),v0=this.cv||0;let s=Math.hypot(m[0],m[1]);this.corn=q;if(q<.15){this.cv=s/dt;return m}
+    const k=clamp((q-.15)/.25),lim=mix(11,this.big?2.6:2.0,k*(2-k)),L=Math.max(lim,Math.min(v0,11)*Math.exp(-9*dt))*dt;if(s>L){const f=L/s,lost=[m[0]*(1-f),m[1]*(1-f),0];m=[m[0]*f,m[1]*f,m[2]];if(touch){for(const k of"LR")if(mv[k]){const h=this.h[k],v=mul(lost,-1),g=w.sweep(h.last,this.hr,v);h.last=g?g.p:add(h.last,v)}}else{this.vel[0]*=f;this.vel[1]*=f}s=L}this.cv=s/dt;return m}
   wantAt(inp,k,head){const d=mul(sub(this.wpt(inp[k].p),head),this.ag||1),L=len(d);return ads(head,d,L>this.arm?this.arm/L:1)}
   want2(inp,k,head){return this.wantAt(inp,k,head)}
 }

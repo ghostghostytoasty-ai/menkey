@@ -2,7 +2,7 @@
 // One player holds the server (host), all others are connected to that one. When the host leaves, the next player takes over.
 import{Server,MAX}from"./server.js";
 import{RELAY}from"./relay.js";
-const MEET="wss://0.peerjs.com/peerjs?key=peerjs",ICE=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},...(RELAY.server?[{urls:[`turn:${RELAY.server}?transport=udp`,`turn:${RELAY.server}?transport=tcp`],username:RELAY.name,credential:RELAY.pass}]:[])],VER=3,SILENT=3500;
+const MEET="wss://0.peerjs.com/peerjs?key=peerjs",ICE=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},...(RELAY.server?[{urls:[`turn:${RELAY.server}?transport=udp`,`turn:${RELAY.server}?transport=tcp`],username:RELAY.name,credential:RELAY.pass}]:[])],VER=4,SILENT=3500;
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>"abcdefghjkmnpqrstuvwxyz23456789"[v%31]).join(""),now=()=>performance.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const roomId=(kind,code,k)=>`menkey-v${VER}-`+(kind==="private"?"prv-"+code.toLowerCase():"pub-"+k);
 // ---------- the meeting service: one name, one line
