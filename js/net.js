@@ -2,7 +2,7 @@
 // One player holds the server (host), all others are connected to that one. When the host leaves, the next player takes over.
 import{Server,MAX}from"./server.js";
 import{RELAY}from"./relay.js";
-const MEET="wss://0.peerjs.com/peerjs?key=peerjs",ICE=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},...(RELAY.server?[{urls:[`turn:${RELAY.server}?transport=udp`,`turn:${RELAY.server}?transport=tcp`],username:RELAY.name,credential:RELAY.pass}]:[])],VER=1,SILENT=3500;
+const MEET="wss://0.peerjs.com/peerjs?key=peerjs",ICE=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},...(RELAY.server?[{urls:[`turn:${RELAY.server}?transport=udp`,`turn:${RELAY.server}?transport=tcp`],username:RELAY.name,credential:RELAY.pass}]:[])],VER=2,SILENT=3500;
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>"abcdefghjkmnpqrstuvwxyz23456789"[v%31]).join(""),now=()=>performance.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const roomId=(kind,code,k)=>`menkey-v${VER}-`+(kind==="private"?"prv-"+code.toLowerCase():"pub-"+k);
 // ---------- the meeting service: one name, one line
@@ -46,7 +46,7 @@ export class Net{
   lead(sock,snap,left){this.up=null;this.sock=sock;this.links=new Map();this.S=new Server({me:this.nid,to:(nid,m)=>{if(nid===this.nid)this.mine(m);else{const l=this.links.get(nid);if(l)l.say(m)}},bin:(nid,b)=>{if(nid===this.nid)this.on.bin(b);else{const l=this.links.get(nid);if(l)l.fast(b)}},kick:nid=>{const l=this.links.get(nid);if(l)setTimeout(()=>l.close(),300)}},snap);this.S.join(this.nid,this.on.hello());if(left)this.S.left(left);this.last=now();this.set_("on");this.S.tick(0)}
   // somebody else holds it
   follow(l){this.S=null;this.up=l;this.moving=false;this.set_("on");l.asking=0;const b=l.buf;l.buf=[];for(const m of b)if(this.up===l)this.mine(m)}
-  mine(m){if(m.t==="you")this.n=m.n;else if(m.t==="room")this.room=m;else if(m.t==="c"&&this.room)this.room.r.clock=m.c;else if(m.t==="kick"){const w="YOU WERE REMOVED FROM THIS SERVER";this.leave();this.set_("alone",w);return}else if(m.t==="again"){this.go(this.kind,this.code);return}else if(m.t==="bye"){if(this.up){const l=this.up;l.said=1;l.close()}return}this.on.msg(m)}
+  mine(m){if(m.t==="you")this.n=m.n;else if(m.t==="room")this.room=m;else if(m.t==="c"){const r=this.room&&this.room[m.k==="w"?"w":"r"];if(r)r.clock=m.c}else if(m.t==="kick"){const w="YOU WERE REMOVED FROM THIS SERVER";this.leave();this.set_("alone",w);return}else if(m.t==="again"){this.go(this.kind,this.code);return}else if(m.t==="bye"){if(this.up){const l=this.up;l.said=1;l.close()}return}this.on.msg(m)}
   got(l,m){if(l.asking){if(m.t!=="no"&&l.buf.length<50)l.buf.push(m);l.tell(m);return}if(l===this.up){this.mine(m);return}
     if(m.t==="hi"&&this.pend.delete(l)){let no="moved";if(this.S){const o=this.links.get(l.id);if(o){this.links.delete(l.id);o.quiet=1;o.close()}this.links.set(l.id,l);no=this.S.join(l.id,m)}if(no){if(this.links.get(l.id)===l)this.links.delete(l.id);l.say({t:"no",w:no});setTimeout(()=>{l.quiet=1;l.close()},400)}return}
     if(this.S&&this.links.get(l.id)===l){const t=now();if(!(t-l.mt<1000)){l.mt=t;l.mc=0}if(m.t==="bye"){this.links.delete(l.id);l.quiet=1;l.close();this.S.gone(l.id,true)}else if(++l.mc<400)this.S.from(l.id,m)}}      // nobody can flood the server
@@ -66,7 +66,7 @@ export class Net{
   tick(){const t=now(),dt=(t-this.last)/1000;this.last=t;if(this.self)this.self.tick();
     if(this.S){if(dt>SILENT/1000&&(this.links.size||dt>15)){this.go(this.kind,this.code);return}      // this headset was asleep: the others have a new host by now
       this.S.tick(Math.min(dt,1));for(const l of[...this.links.values()])if(t-l.heard>SILENT*2.2)l.close();
-      if(this.sock)this.sock.tick();if(!this.merging&&(this.sock?this.sock.taken:this.lostn>3)&&(!this.links.size||this.S.r.ph!=="hunt")){this.merge();return}if(this.sock);else if(!this.claim&&t-(this.ct||0)>6000){this.ct=t;this.claim=true;const run=this.run,s=new Meet(roomId(this.kind,this.code,this.k||1),(m,q)=>this.heard(m,q));s.open().then(c=>{this.claim=false;if(c==="own"&&run===this.run&&this.S&&!this.sock)this.sock=s;else{if(c==="taken")this.lostn++;s.close()}})}}      // after a change of host: get the name of the server, so new players find it
+      if(this.sock)this.sock.tick();if(!this.merging&&(this.sock?this.sock.taken:this.lostn>3)&&(!this.links.size||!this.S.busy)){this.merge();return}if(this.sock);else if(!this.claim&&t-(this.ct||0)>6000){this.ct=t;this.claim=true;const run=this.run,s=new Meet(roomId(this.kind,this.code,this.k||1),(m,q)=>this.heard(m,q));s.open().then(c=>{this.claim=false;if(c==="own"&&run===this.run&&this.S&&!this.sock)this.sock=s;else{if(c==="taken")this.lostn++;s.close()}})}}      // after a change of host: get the name of the server, so new players find it
     else if(this.up){if(dt>1)this.up.heard=Math.max(this.up.heard,t-SILENT+1500);if(t-this.up.heard>SILENT)this.up.close()}
     else if(this.state==="alone"&&this.again&&t>this.again){this.again=0;this.go(this.kind,this.code)}}
 }
